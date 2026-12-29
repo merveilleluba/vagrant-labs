@@ -1,0 +1,21 @@
+# Atelier 04 - Personnalisation du Vagrantfile
+
+Vagrant.configure("2") do |config|
+
+  # Image de base
+  config.vm.box = "bento/debian-12"
+
+  # Ne pas chercher de màj en ligne, le catalogure ferme le 31/12/2026
+  config.vm.box_check_update = false
+
+  # Nom de la machine dans l'os
+  config.vm.hostname = "web01"
+
+  # Reglages propres à VirtualBox
+  config.vm.provider "virtualbox" do |vb|
+    vb.name = "atelier04-debian" # nom afficher dans VirtualBox
+    vb.memory = 2048             # RAM en Mo
+    vb.cpus = 2                  # nombre de processeurs virtuels
+    vb.linked_clone = true       # la VM partage le disque de la box au lieu de le copier
+  end
+end
