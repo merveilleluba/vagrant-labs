@@ -1,0 +1,61 @@
+# Atelier 08 - boucle + multi-machines + resolution des noms
+
+# ===== Parametres (on ne modifie que cette partie) =====
+NB_WEB = 2              # nombre de serveurs web
+RESEAU = "192.168.56"   # reseau prive host-only
+
+# ===== Inventaire calcule : nom => IP =====
+MACHINES = {}
+(1..NB_WEB).each { |i| MACHINES["web#{i}"] = "#{RESEAU}.#{10 + i}" }   # web1=.11, web2=.12...
+MACHINES["db"] = "#{RESEAU}.20"
+
+# ===== Script commun : ajoute chaque machine dans /etc/hosts (idempotent) =====
+HOSTS_SCRIPT = MACHINES.map { |nom, ip|
+  "grep -q ' #{nom}$' /etc/hosts || echo '#{ip} #{nom}' >> /etc/hosts"
+}.join("\n")
+
+Vagrant.configure("2") do |config|
+  config.vm.box_check_update = false
+
+  # Reglage commun a TOUTES les machines
+  config.vm.provider "virtualbox" do |vb|
+    vb.linked_clone = true
+  end
+
+  # Provisionneur commun a TOUTES les machines (s'execute en premier)
+  config.vm.provision "hosts", type: "shell", inline: HOSTS_SCRIPT
+
+  # --- Serveurs web identiques : boucle ---
+  (1..NB_WEB).each do |i|
+    nom = "web#{i}"
+    config.vm.define nom do |web|
+      web.vm.box      = "bento/debian-12"
+      web.vm.hostname = nom
+      web.vm.network "private_network", ip: MACHINES[nom]
+      web.vm.provider "virtualbox" do |vb|
+        vb.name   = "atelier08-#{nom}"
+        vb.memory = 512
+        vb.cpus   = 1
+      end
+      web.vm.provision "nginx", type: "shell", inline: <<-SHELL
+        if ! command -v nginx >/dev/null 2>&1; then
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nginx
+        fi
+        echo "<h1>Bonjour depuis $(hostname)</h1>" > /var/www/html/index.html
+      SHELL
+    end
+  end
+
+  # --- Base de donnees : machine differente, donc define a part ---
+  config.vm.define "db" do |db|
+    db.vm.box      = "bento/rockylinux-9"
+    db.vm.hostname = "db"
+    db.vm.network "private_network", ip: MACHINES["db"]
+    db.vm.provider "virtualbox" do |vb|
+      vb.name   = "atelier08-db"
+      vb.memory = 768
+      vb.cpus   = 1
+    end
+  end
+end
