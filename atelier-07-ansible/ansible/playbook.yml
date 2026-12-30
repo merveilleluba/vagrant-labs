@@ -1,0 +1,56 @@
+---
+- name: Configurer le serveur web web01
+  hosts: all
+  become: true                     # executer en root (comme sudo)
+
+  vars:
+    site_titre: "Atelier 07 - Ansible"
+    site_version: 2
+
+  tasks:
+    - name: Installer Nginx et des outils
+      ansible.builtin.apt:
+        name:
+          - nginx
+          - curl
+          - tree
+          - htop
+        state: present             # etat voulu : "present" (installe)
+        update_cache: true
+        cache_valid_time: 3600     # ne pas refaire apt update si fait il y a moins d'une heure
+
+    - name: Masquer la version de Nginx
+      ansible.builtin.lineinfile:
+        path: /etc/nginx/nginx.conf
+        regexp: '^\s*#?\s*server_tokens'
+        line: '        server_tokens off;'
+      notify: Redemarrer Nginx     # declenche le handler SEULEMENT si la ligne change
+
+    - name: Deployer la page d'accueil depuis le template
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: /var/www/html/index.html
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Deployer le message d'accueil SSH
+      ansible.builtin.copy:
+        dest: /etc/motd
+        content: |
+          ==============================================
+            {{ ansible_hostname }} - configure par Ansible
+          ==============================================
+        mode: "0644"
+
+    - name: Nginx demarre et active au boot
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Redemarrer Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted

@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>{{ site_titre }}</title></head>
+<body>
+  <h1>{{ site_titre }}</h1>
+  <p>Serveur : {{ ansible_hostname }}</p>
+  <p>Systeme : {{ ansible_distribution }} {{ ansible_distribution_version }}</p>
+  <p>Adresses IP : {{ ansible_all_ipv4_addresses | join(', ') }}</p>
+  <p>Version du site : {{ site_version }}</p>
+</body>
+</html>
