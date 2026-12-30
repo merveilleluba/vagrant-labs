@@ -1,0 +1,37 @@
+# Atelier 06 Dossier partages et provisionnement
+
+Vagrant.configure("2") do |config|
+
+    config.vm.box = "bento/debian-12"
+    config.vm.box_check_update = false
+    config.vm.hostname = "web01"
+
+    # reseau
+    config.vm.network "forwarded_port", guest: 80, host: 8081, auto_correct: true # redirection de port 80 de la VM vers le port 8081 de ma machine hôte
+    config.vm.network "private_network", ip: "192.168.56.10" # configuration d'une interface réseau privée avec une IP statique 
+    # config.vm.network "public_network" # carte de pont vers le réseau public
+
+    # dossier partagé
+    config.vm.synced_folder "site", "/srv/site" # site/ (windows) ; /srv/site (VM)
+
+    config.vm.provider "virtualbox" do |vb|
+        vb.name = "atelier06-web01"
+        vb.memory = "1024"
+        vb.cpus = 1
+        vb.linked_clone = true
+    end
+
+# Provisionneurs : executes dans l'ordre, au premier "vagrant up"
+  # 1) File : copie le message d'accueil (en tant que vagrant, donc dans /tmp)
+  config.vm.provision "motd-copie", type: "file",
+    source: "config/motd", destination: "/tmp/motd"
+
+  # 2) Shell inline : deplace le fichier (en root)
+  config.vm.provision "motd-install", type: "shell",
+    inline: "mv /tmp/motd /etc/motd"
+
+  # 3) Shell path : script externe d'installation de Nginx
+  config.vm.provision "nginx", type: "shell",
+    path: "scripts/install_nginx.sh"
+
+end
