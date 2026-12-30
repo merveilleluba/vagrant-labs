@@ -1,0 +1,1 @@
+Set-Content ..\.gitattributes "*.sh text eol=lf`nVagrantfile text eol=lf"
